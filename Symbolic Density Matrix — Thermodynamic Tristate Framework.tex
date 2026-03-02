@@ -1,0 +1,364 @@
+\documentclass[12pt, a4paper]{article}
+
+% ─── Packages ────────────────────────────────────────────────────────────────
+\usepackage{amsmath, amssymb, amsthm}
+\usepackage{mathtools}
+\usepackage{geometry}
+\usepackage{hyperref}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{xcolor}
+\usepackage{titlesec}
+\usepackage{enumitem}
+\usepackage{fancyhdr}
+\usepackage{microtype}
+
+% ─── Layout ──────────────────────────────────────────────────────────────────
+\geometry{margin=2.5cm, headheight=15pt}
+\setlength{\parskip}{0.5em}
+\setlength{\parindent}{0pt}
+
+% ─── Header / Footer ─────────────────────────────────────────────────────────
+\pagestyle{fancy}
+\fancyhf{}
+\rhead{\small OBINexus Technical Series}
+\lhead{\small Symbolic Density Matrix — Thermodynamic Tristate Framework}
+\rfoot{\thepage}
+\lfoot{\small Draft: 2 March 2026}
+
+% ─── Theorem Environments ────────────────────────────────────────────────────
+\theoremstyle{definition}
+\newtheorem{definition}{Definition}[section]
+\newtheorem{proposition}{Proposition}[section]
+\newtheorem{remark}{Remark}[section]
+\newtheorem{example}{Example}[section]
+
+% ─── Custom Commands ─────────────────────────────────────────────────────────
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\Z}{\mathbb{Z}}
+\newcommand{\hot}{\mathsf{hot}}
+\newcommand{\cold}{\mathsf{cold}}
+\newcommand{\warm}{\mathsf{warm}}
+\newcommand{\Sheat}{S_{\hot}}
+\newcommand{\Scold}{S_{\cold}}
+\newcommand{\Mhot}{M_{\hot}}
+\newcommand{\Mcold}{M_{\cold}}
+\newcommand{\Mneutral}{M_{\warm}}
+\newcommand{\norm}[1]{\left\lVert #1 \right\rVert}
+
+% ─── Color Scheme ────────────────────────────────────────────────────────────
+\definecolor{hotred}{RGB}{180,30,30}
+\definecolor{coldblue}{RGB}{30,80,180}
+\definecolor{warmgrey}{RGB}{100,100,100}
+
+% ─────────────────────────────────────────────────────────────────────────────
+\begin{document}
+
+% ─── Title Block ─────────────────────────────────────────────────────────────
+\begin{center}
+  {\LARGE \bfseries Thermodynamic Tristate Classification via Symbolic Density Matrices}\\[0.6em]
+  {\large A Dynamical Systems Framework for Sensory Computational Arousal}\\[1em]
+  {\normalsize \textit{OBINexus Technical Document} \quad | \quad Nnamdi Okpala}\\
+  {\small \texttt{okpalan@protonmail.com} \quad — \quad 2 March 2026, 10:09 AM}\\[0.4em]
+  \texttt{SymbolicDensityMatrix\_ThermoTristate\_02Mar2026}
+\end{center}
+
+\hrule
+\vspace{1em}
+
+% ─── Abstract ────────────────────────────────────────────────────────────────
+\begin{abstract}
+  We present a formal mathematical framework for the \emph{thermodynamic tristate
+  classification} of a deterministic floating-point matrix
+  $M \in \R^{2 \times 2}$.  The matrix entries are partitioned into three
+  distinct arousal states — \textcolor{hotred}{Hot} ($+1$),
+  \textcolor{coldblue}{Cold} ($-1$), and \textcolor{warmgrey}{Warm/Neutral}
+  ($0$) — via a threshold-based classification function $f : \R \to \{-1, 0,
+  +1\}$.  The warm (metastable) band is endowed with thermodynamic drift
+  dynamics converging toward environmental equilibrium.  We further derive the
+  sparse decomposition $M = \Mhot + \Mcold + \Mneutral$, establish
+  sign-inversion duality between hot and cold states, and state the canonical
+  formal problem for subsequent algorithmic treatment within the OBINexus
+  sensory infrastructure pipeline.
+\end{abstract}
+
+\tableofcontents
+\newpage
+
+% ═════════════════════════════════════════════════════════════════════════════
+\section{Basic Mathematical Setup}
+% ═════════════════════════════════════════════════════════════════════════════
+
+\begin{definition}[Structured Measurement Matrix]
+  Let $M \in \R^{2 \times 2}$ be a deterministic floating-point matrix whose
+  entries encode local and nonlocal extrema:
+  \begin{equation}
+    M \;=\;
+    \begin{bmatrix}
+      m_{11} & m_{12} \\
+      m_{21} & m_{22}
+    \end{bmatrix}
+    \;=\;
+    \begin{bmatrix}
+      \text{local\;min}    & \text{local\;max}    \\
+      \text{nonlocal\;min} & \text{nonlocal\;max}
+    \end{bmatrix}.
+    \label{eq:matrix}
+  \end{equation}
+  All entries $m_{ij} \in \R$ are deterministic; no stochastic or probabilistic
+  interpretation is imposed at this stage.
+\end{definition}
+
+\begin{remark}
+  The matrix $M$ serves as a \emph{structured measurement operator}: the rows
+  distinguish locality scope (local vs.\ nonlocal), and the columns distinguish
+  extrema type (minimum vs.\ maximum).  This structural encoding is the
+  foundation for the subsequent arousal classification.
+\end{remark}
+
+% ═════════════════════════════════════════════════════════════════════════════
+\section{Domain Partition and Arousal Classification Function}
+% ═════════════════════════════════════════════════════════════════════════════
+
+\begin{definition}[Tristate Threshold Classifier]
+  Define the \emph{arousal classification function}
+  $f : \R \to \{-1, 0, +1\}$ by the threshold rule:
+  \begin{equation}
+    f(x) \;=\;
+    \begin{cases}
+      +1 & \text{if } x \;\ge\; 0.5    \quad \text{(\textcolor{hotred}{Hot})}\\[4pt]
+      -1 & \text{if } x \;\le\; -0.5   \quad \text{(\textcolor{coldblue}{Cold})}\\[4pt]
+       0 & \text{if } {-0.5} < x < 0.5 \quad \text{(\textcolor{warmgrey}{Warm / Metastable})}
+    \end{cases}
+    \label{eq:classifier}
+  \end{equation}
+  The constants $\pm 0.5$ are the \emph{classification thresholds} $\tau_+ = 0.5$
+  and $\tau_- = -0.5$.
+\end{definition}
+
+\begin{remark}[Thermodynamic Interpretation of States]
+  The three output symbols carry the following physical analogues:
+  \begin{itemize}[nosep]
+    \item $+1$ (\textbf{Hot}): system is in a high-energy, activated state —
+          above the excitation threshold.
+    \item $-1$ (\textbf{Cold}): system is in a suppressed, inhibited state —
+          below the inhibition threshold.
+    \item $\;\;0$ (\textbf{Warm/Neutral}): system occupies a \emph{metastable}
+          band; it has no intrinsic drive to either extreme and drifts toward
+          environmental equilibrium unless externally perturbed.
+  \end{itemize}
+\end{remark}
+
+% ═════════════════════════════════════════════════════════════════════════════
+\section{Matrix Classification Operator}
+% ═════════════════════════════════════════════════════════════════════════════
+
+\begin{definition}[Arousal State Matrix]
+  Apply the classifier $f$ element-wise to $M$:
+  \begin{equation}
+    H \;=\; f(M), \qquad H_{ij} \;=\; f(m_{ij}),
+    \label{eq:state_matrix}
+  \end{equation}
+  yielding the \emph{arousal state matrix}
+  $H \in \{-1,\, 0,\, +1\}^{2 \times 2}$.
+\end{definition}
+
+\begin{example}
+  Suppose
+  \[
+    M = \begin{bmatrix} 0.8 & -0.7 \\ 0.3 & -0.3 \end{bmatrix}.
+  \]
+  Then
+  \[
+    H = f(M) = \begin{bmatrix} +1 & -1 \\ 0 & 0 \end{bmatrix},
+  \]
+  indicating that $m_{11}$ is \textcolor{hotred}{Hot}, $m_{12}$ is
+  \textcolor{coldblue}{Cold}, and the lower row is
+  \textcolor{warmgrey}{Warm/Metastable}.
+\end{example}
+
+% ═════════════════════════════════════════════════════════════════════════════
+\section{Thermodynamic Dynamical System for Metastable States}
+% ═════════════════════════════════════════════════════════════════════════════
+
+\begin{definition}[Thermodynamic Drift Dynamics]
+  For any entry $x_t \in (-0.5,\, 0.5)$ classified as warm, define its
+  discrete-time evolution under environmental coupling:
+  \begin{equation}
+    x_{t+1} \;=\; x_t \;+\; \alpha\,(x_{\mathrm{env}} - x_t),
+    \qquad 0 < \alpha < 1,
+    \label{eq:dynamics}
+  \end{equation}
+  where $x_{\mathrm{env}} \in \R$ is the environmental equilibrium value and
+  $\alpha$ is the \emph{coupling coefficient} (thermal conductivity analogue).
+\end{definition}
+
+\begin{proposition}[Convergence of Warm States]
+  Under the dynamics \eqref{eq:dynamics}, any warm state satisfies
+  \begin{equation}
+    \lim_{t \to \infty} x_t \;=\; x_{\mathrm{env}}.
+    \label{eq:convergence}
+  \end{equation}
+  Specifically, $x_t - x_{\mathrm{env}} = (1-\alpha)^t\,(x_0 - x_{\mathrm{env}})
+  \to 0$ geometrically as $t \to \infty$.
+\end{proposition}
+
+\begin{proof}
+  Let $e_t = x_t - x_{\mathrm{env}}$.  From \eqref{eq:dynamics},
+  $e_{t+1} = (1-\alpha)\,e_t$.  Since $0 < \alpha < 1$, we have
+  $|1 - \alpha| < 1$, so $e_t \to 0$.  \qed
+\end{proof}
+
+\begin{remark}[Phase Transition Condition]
+  If at any time $t$, an external force $\delta_t$ is applied such that
+  $x_t + \delta_t \ge 0.5$ or $x_t + \delta_t \le -0.5$, the state
+  \emph{crosses a classification threshold} and the system transitions from
+  the metastable warm band into either the Hot or Cold regime.  This is the
+  formal analogue of phase transition under external perturbation.
+\end{remark}
+
+% ═════════════════════════════════════════════════════════════════════════════
+\section{Sparse Decomposition of the Measurement Matrix}
+% ═════════════════════════════════════════════════════════════════════════════
+
+\begin{definition}[Support Sets]
+  Define the \emph{arousal support sets} of $M$:
+  \begin{align}
+    \Sheat  &= \bigl\{(i,j) : m_{ij} \;\ge\; 0.5\bigr\},
+              \label{eq:shot} \\[4pt]
+    \Scold  &= \bigl\{(i,j) : m_{ij} \;\le\; -0.5\bigr\},
+              \label{eq:scold} \\[4pt]
+    S_{\warm} &= \bigl\{(i,j) : {-0.5} < m_{ij} < 0.5\bigr\}.
+              \label{eq:swarm}
+  \end{align}
+  These sets are pairwise disjoint and exhaustive: $\Sheat \cup \Scold \cup
+  S_{\warm} = \{1,2\}^2$.
+\end{definition}
+
+\begin{definition}[Masked Component Matrices]
+  Define the three component matrices via indicator masking:
+  \begin{align}
+    (\Mhot)_{ij}     &= m_{ij}\;\mathbf{1}_{(i,j) \in \Sheat}, \\
+    (\Mcold)_{ij}    &= m_{ij}\;\mathbf{1}_{(i,j) \in \Scold}, \\
+    (\Mneutral)_{ij} &= m_{ij}\;\mathbf{1}_{(i,j) \in S_{\warm}}.
+  \end{align}
+\end{definition}
+
+\begin{proposition}[Sparse Decomposition]
+  The measurement matrix admits the exact sparse decomposition:
+  \begin{equation}
+    M \;=\; \Mhot \;+\; \Mcold \;+\; \Mneutral.
+    \label{eq:decomp}
+  \end{equation}
+\end{proposition}
+
+\begin{proof}
+  Follows immediately from the exhaustive partition of index set $\{1,2\}^2$
+  into $\Sheat,\, \Scold,\, S_{\warm}$.  \qed
+\end{proof}
+
+% ═════════════════════════════════════════════════════════════════════════════
+\section{Sign-Inversion Duality Operator}
+% ═════════════════════════════════════════════════════════════════════════════
+
+\begin{definition}[Sign-Flip Operator]
+  Define the \emph{inversion operator} $T : \R \to \R$ by:
+  \begin{equation}
+    T(x) \;=\; -x.
+    \label{eq:flip}
+  \end{equation}
+\end{definition}
+
+\begin{proposition}[Hot--Cold Duality]
+  The classifier $f$ satisfies the anti-symmetry relation under $T$:
+  \begin{equation}
+    f\bigl(T(x)\bigr) \;=\; -\,f(x) \quad \forall\, x \in \R.
+    \label{eq:duality}
+  \end{equation}
+  That is, $T$ maps Hot states to Cold states, Cold states to Hot states,
+  and preserves the Warm band.
+\end{proposition}
+
+\begin{proof}
+  Case $x \ge 0.5$: $T(x) = -x \le -0.5$, so $f(T(x)) = -1 = -f(x)$.
+  Case $x \le -0.5$: $T(x) = -x \ge 0.5$, so $f(T(x)) = +1 = -f(x)$.
+  Case $|x| < 0.5$: $|T(x)| < 0.5$, so $f(T(x)) = 0 = -f(x) = -0$.  \qed
+\end{proof}
+
+\begin{remark}
+  This duality encodes a fundamental symmetry of the arousal system: the
+  thermodynamic scale is sign-symmetric about the neutral axis.  The operator
+  $T$ acts as a \emph{charge conjugation} analogue in the sensory state space.
+\end{remark}
+
+% ═════════════════════════════════════════════════════════════════════════════
+\section{Canonical Formal Problem Statement}
+% ═════════════════════════════════════════════════════════════════════════════
+
+\begin{definition}[Formal Problem: Thermodynamic Tristate Classification]
+  \label{def:formal_problem}
+
+  \textbf{Given:} A deterministic real-valued matrix $M \in \R^{2 \times 2}$
+  whose entries encode local and nonlocal extrema.
+
+  \textbf{Objective:} Construct a threshold-based tristate partition of its
+  elements into \textcolor{hotred}{Hot}, \textcolor{coldblue}{Cold}, and
+  \textcolor{warmgrey}{Metastable} regions via the classifier
+  \eqref{eq:classifier}; extend this static classification into the dynamical
+  system \eqref{eq:dynamics} where metastable states evolve toward environmental
+  equilibrium unless externally forced across a classification threshold; derive
+  the sparse decomposition \eqref{eq:decomp}; and characterise the
+  sign-inversion duality \eqref{eq:duality}.
+
+  \textbf{Output:}
+  \begin{enumerate}[nosep]
+    \item The arousal state matrix $H \in \{-1,0,+1\}^{2\times 2}$.
+    \item The sparse triple $(M_{\hot},\, M_{\cold},\, M_{\warm})$.
+    \item Stability certificate: convergence rate $\rho = 1 - \alpha$ for
+          metastable entries.
+    \item Duality symmetry proof under $T(x) = -x$.
+  \end{enumerate}
+\end{definition}
+
+% ═════════════════════════════════════════════════════════════════════════════
+\section{Summary Table}
+% ═════════════════════════════════════════════════════════════════════════════
+
+\begin{center}
+\renewcommand{\arraystretch}{1.4}
+\begin{tabular}{lccc}
+  \toprule
+  \textbf{Region} & \textbf{Condition} & \textbf{$f(x)$} & \textbf{Dynamics} \\
+  \midrule
+  \textcolor{hotred}{Hot}       & $x \ge 0.5$        & $+1$ & Static (above threshold) \\
+  \textcolor{warmgrey}{Warm}    & $-0.5 < x < 0.5$   & $\;0$ & Drifts $\to x_{\mathrm{env}}$ via \eqref{eq:dynamics} \\
+  \textcolor{coldblue}{Cold}    & $x \le -0.5$       & $-1$ & Static (below threshold) \\
+  \bottomrule
+\end{tabular}
+\end{center}
+
+% ═════════════════════════════════════════════════════════════════════════════
+\section*{Notation Index}
+% ═════════════════════════════════════════════════════════════════════════════
+\addcontentsline{toc}{section}{Notation Index}
+
+\begin{tabular}{ll}
+  $M \in \R^{2\times 2}$ & Deterministic structured measurement matrix \\
+  $f : \R \to \{-1,0,+1\}$ & Tristate threshold classifier \\
+  $H = f(M)$ & Arousal state matrix \\
+  $\tau_\pm = \pm 0.5$ & Classification thresholds \\
+  $\alpha \in (0,1)$ & Thermal coupling coefficient \\
+  $x_{\mathrm{env}}$ & Environmental equilibrium value \\
+  $\Sheat,\,\Scold,\,S_\warm$ & Hot, Cold, Warm support sets \\
+  $\Mhot,\,\Mcold,\,\Mneutral$ & Sparse component matrices \\
+  $T(x) = -x$ & Sign-inversion duality operator \\
+\end{tabular}
+
+\vspace{2em}
+\hrule
+\vspace{0.5em}
+{\small \textit{OBINexus Technical Series --- Sensory Infrastructure Architecture.
+Document ID: \texttt{SymbolicDensityMatrix\_ThermoTristate\_02Mar2026}.
+Refined from session notes dated 2 March 2026, 10:09 AM.}}
+
+\end{document}
